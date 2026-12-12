@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a1a4d">
+<meta name="description" content="사람과 아이디어 사이에 새로운 연결을 만드는 디자이너, At Sign의 포트폴리오.">
+<title>At Sign*</title>
+<meta name="claude:search" content="디자이너 At Sign의 개인 포트폴리오 사이트. 메인, @_me, @_User, 프로젝트 상세(던전:부평) 페이지를 메뉴로 오가며 볼 수 있어요. 레트로 채팅창 콘셉트의 보라와 네온 톤 디자인에 떠오르는 모션이 들어 있어요.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&family=Orbitron:wght@400..900&display=swap");
+:root{color-scheme:light}
+html,body{margin:0;height:100%;overflow:hidden;background:#eff2f7}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#eff2f7;opacity:0;display:none;transition:opacity .22s ease}
+iframe.vis{display:block}
+iframe.on{opacity:1}
+@media (prefers-reduced-motion:reduce){iframe{transition:none}}
+
+.ov{position:fixed;inset:0;z-index:99999;display:none;place-items:center;padding:24px;background:rgba(8,35,77,.25);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-family:'Noto Sans KR',sans-serif}
+.ov.on{display:grid;animation:rvfade .25s both}
+@keyframes rvfade{from{opacity:0}to{opacity:1}}
+.ov .win{width:580px;max-width:100%;background:#f6f8ff;color:#0a1a4d;border:1px solid #ecf3ff;border-radius:10px;overflow:hidden;box-shadow:12px 18px 0 rgba(11,35,82,.17),0 25px 80px rgba(20,46,81,.333)}
+.ov .bar{background:#102452;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:11px 15px;font-size:12px;line-height:18px}
+.ov .bar button{width:26px;height:26px;border:0;border-radius:3px;background:#dfff83;color:#102452;font-size:22px;line-height:22px;cursor:pointer;padding:0;text-align:center}
+.ov .ct{padding:42px 36px 36px}
+.ov .eb{font-size:10px;letter-spacing:1.6px;color:#697999;line-height:15px}
+.ov h2{margin:15px 0 0;font-family:Orbitron,'Noto Sans KR',sans-serif;font-size:35px;font-weight:700;line-height:52.5px;color:#0a1a4d}
+.ov p{margin:22px 0 0;font-size:15px;line-height:28.5px}
+.ov .file{display:flex;align-items:center;gap:14px;margin-top:24px;padding:14px 18px;border:1px solid #cad3e3;border-radius:4px;background:#fff}
+.ov .ficon{width:34px;height:42px;background:#fff;border:2px solid #102452;border-radius:3px;position:relative;flex:none;box-shadow:2px 2px 0 #dfff83}
+.ov .ficon:before{content:"PDF";position:absolute;left:-2px;right:-2px;bottom:6px;background:#102452;color:#dfff83;font-size:9px;font-weight:700;text-align:center;line-height:14px;letter-spacing:.5px}
+.ov .ficon:after{content:"";position:absolute;left:5px;right:5px;top:7px;height:8px;border-top:2px solid #102452;border-bottom:2px solid #102452}
+.ov .fname{font-size:14px;font-weight:500;line-height:20px}
+.ov .fmeta{font-size:11px;color:#71809b;line-height:16px}
+.ov .win--wide{width:700px}
+.ov .tools{display:block;width:100%;margin-top:28px}
+.ov .dl{margin-top:24px;width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border:1px solid #cad3e3;border-radius:4px;background:transparent;color:#0a1a4d;font:13px/19.5px 'Noto Sans KR',sans-serif;cursor:pointer;text-align:center}
+.ov .dl small{display:block;font-size:10px;letter-spacing:1.6px;color:#697999;line-height:15px}
+.ov .dl span:first-child{text-align:left}
+.ov .dl:hover{background:#dfff83}
+</style>
+</head>
+<body>
+<script>
+/* ───────── 페이지 목록 · 여기에 페이지를 추가하면 돼요 ───────── */
+const PAGES = {
+  main: "pages/main.html",
+  me: "pages/me.html",
+  user: "pages/user.html",
+  visuals: "pages/visuals.html",
+  vid: "pages/vid.html",
+  dungeon: "pages/dungeon.html",
+  ood3: "pages/ood3.html",
+  rutopia: "pages/rutopia.html",
+  package: "pages/package.html",
+  stories: "pages/stories.html"
+};
+const DEFAULT_PAGE = "main";
+
+const FRAMES = {};   // name -> { el, ready }
+let current = null;
+const FADE = 240;
+
+function routeFromHash() {
+  const name = location.hash.replace(/^#/, "");
+  return Object.prototype.hasOwnProperty.call(PAGES, name) ? name : DEFAULT_PAGE;
+}
+
+/* 페이지를 숨겨둔 채로 미리 불러와요. 보이지 않는 동안엔 모션이 시작되지 않아서, 보이는 순간부터 처음처럼 재생돼요. */
+function ensure(name) {
+  if (FRAMES[name]) return FRAMES[name];
+  const el = document.createElement("iframe");
+  el.title = "At Sign* " + name;
+  const rec = { el, ready: false, waiters: [] };
+  el.addEventListener("load", () => {
+    hookStories(el, name);
+    rec.ready = true;
+    const w = rec.waiters.splice(0);
+    w.forEach((fn) => fn());
+  });
+  el.src = PAGES[name];
+  document.body.appendChild(el);
+  FRAMES[name] = rec;
+  return rec;
+}
+
+/* 다른 페이지의 @_stories 메뉴·링크가 스토리즈 페이지로 이동하도록 이어줘요 */
+function hookStories(el, name) {
+  try {
+    const doc = el.contentWindow.document;
+    doc.addEventListener("click", (e) => {
+      const t = e.target && e.target.closest && e.target.closest("a, button");
+      if (!t) return;
+      const rl=(t.getAttribute("aria-label")||"")+" "+(t.textContent||"");
+      if (/^\s*design\s*programs/i.test(rl.trim())) { e.preventDefault(); e.stopPropagation(); openTools(); return; }
+      if (/^\s*let.s\s*talk/i.test(rl.trim())) { e.preventDefault(); e.stopPropagation(); openTalk(); return; }
+      if (/save\s*resume/i.test(rl)) { e.preventDefault(); e.stopPropagation(); openResume(); return; }
+      if (name === "stories") return;
+      const label = (t.getAttribute("aria-label") || "").trim();
+      const text = (t.textContent || "").trim();
+      if (!(t.getAttribute("href") === "#stories" || label === "Stories" || /^@_stories$/i.test(text))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      go("stories");
+    }, true);
+  } catch (err) {}
+}
+
+function whenReady(rec, fn) {
+  if (rec.ready) fn(); else rec.waiters.push(fn);
+}
+
+function show(name) {
+  if (name === current) return;
+  const rec = ensure(name);
+  const prevName = current;
+  current = name;
+  whenReady(rec, () => {
+    if (current !== name) return;              // 그 사이에 다른 페이지로 옮겼다면 건너뛰어요
+    const prev = prevName && FRAMES[prevName];
+    rec.el.classList.add("vis");
+    try { rec.el.contentWindow.scrollTo(0, 0); } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => rec.el.classList.add("on")));
+    try { rec.el.contentWindow.focus(); } catch (e) {}
+    if (prev && prev !== rec) {
+      prev.el.classList.remove("on");
+      setTimeout(() => {
+        if (current === prevName) return;
+        prev.el.classList.remove("vis");
+        /* 떠난 페이지는 뒤에서 새로 불러둬서, 다시 들어왔을 때 모션이 처음부터 나와요 */
+        prev.ready = false;
+        try { prev.el.contentWindow.location.replace(PAGES[prevName]); } catch (e) { prev.el.src = PAGES[prevName]; }
+      }, FADE + 40);
+    }
+  });
+}
+
+function go(name) {
+  if (!Object.prototype.hasOwnProperty.call(PAGES, name)) return;
+  if (location.hash.replace(/^#/, "") === name) show(name);
+  else location.hash = name;
+}
+
+/* 첫 페이지가 뜬 다음, 나머지 페이지를 하나씩 조용히 미리 불러와요 */
+function preloadRest() {
+  const queue = Object.keys(PAGES).filter((n) => n !== current);
+  const next = () => {
+    const name = queue.shift();
+    if (!name) return;
+    const rec = ensure(name);
+    whenReady(rec, () => setTimeout(next, 300));
+  };
+  const start = () => setTimeout(next, 600);
+  const first = FRAMES[current];
+  if (first) whenReady(first, start); else start();
+}
+
+window.addEventListener("message", (event) => {
+  const cur = FRAMES[current];
+  if (!cur || event.source !== cur.el.contentWindow) return;
+  const to = event.data && event.data.atsignNav;
+  if (typeof to === "string") go(to);
+});
+window.addEventListener("hashchange", () => show(routeFromHash()));
+show(routeFromHash());
+preloadRest();
+</script>
+<div id="rv" class="ov" role="dialog" aria-modal="true" aria-labelledby="rvt"><section class="win"><div class="bar"><span>At Sign* / Save Resume...</span><button type="button" id="rvx" aria-label="창 닫기">×</button></div><div class="ct"><span class="eb">PORTFOLIO · RESUME</span><h2 id="rvt">Save Resume...</h2><p>이력서 파일이 첨부되어 있어요. 아래 버튼으로 내려받을 수 있습니다.</p><div class="file"><span class="ficon" aria-hidden="true"></span><div><div class="fname">김윤하_이력서.pdf</div><div class="fmeta">PDF · 195KB</div></div></div><button type="button" class="dl" id="rvd">다운로드 <span aria-hidden="true">↗</span></button></div></section></div>
+<div id="tv" class="ov" role="dialog" aria-modal="true" aria-labelledby="tvt"><section class="win win--wide"><div class="bar"><span>At Sign* / Design Programs</span><button type="button" id="tvx" aria-label="창 닫기">×</button></div><div class="ct"><span class="eb">PORTFOLIO · TOOLS</span><h2 id="tvt">Design Programs</h2><p>아이디어에서 비주얼까지, 작업에 사용하는 도구들이에요.</p><img class="tools" src="tools.webp" alt="사용 툴 아이콘 모음"></div></section></div>
+<div id="cv" class="ov" role="dialog" aria-modal="true" aria-labelledby="cvt"><section class="win"><div class="bar"><span>At Sign* / Let’s Talk...</span><button type="button" id="cvx" aria-label="창 닫기">×</button></div><div class="ct"><span class="eb">PORTFOLIO · CONTACT</span><h2 id="cvt">Let’s Talk...</h2><p>어떤 이야기를 연결해 볼까요? 편하게 연락 주세요.</p><button type="button" class="dl cp" data-v="yunhk725@gmail.com"><span><small>EMAIL</small>yunhk725@gmail.com</span><span class="cpm">복사 ↗</span></button><button type="button" class="dl cp" data-v="010-3400-1396" style="margin-top:12px"><span><small>PHONE</small>010-3400-1396</span><span class="cpm">복사 ↗</span></button></div></section></div>
+<script>
+function openResume(){document.getElementById("rv").classList.add("on")}
+function openTools(){document.getElementById("tv").classList.add("on")}
+function closeTools(){document.getElementById("tv").classList.remove("on")}
+document.getElementById("tvx").onclick=closeTools;
+document.getElementById("tv").addEventListener("click",function(e){if(e.target===this)closeTools()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeTools()});
+function openTalk(){document.getElementById("cv").classList.add("on")}
+function closeTalk(){document.getElementById("cv").classList.remove("on")}
+document.getElementById("cvx").onclick=closeTalk;
+document.getElementById("cv").addEventListener("click",function(e){if(e.target===this)closeTalk()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeTalk()});
+document.querySelectorAll("#cv .cp").forEach(function(b){b.addEventListener("click",function(){
+  var v=b.getAttribute("data-v"),m=b.querySelector(".cpm");
+  function done(){m.textContent="복사됨 ✓";setTimeout(function(){m.textContent="복사 ↗"},1600)}
+  function fb(){var t=document.createElement("textarea");t.value=v;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove();done()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done,fb)}else fb();
+})});
+function closeResume(){document.getElementById("rv").classList.remove("on")}
+document.getElementById("rvx").onclick=closeResume;
+document.getElementById("rv").addEventListener("click",function(e){if(e.target===this)closeResume()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeResume()});
+document.getElementById("rvd").addEventListener("click",function(e){
+  e.preventDefault();
+  var a=document.createElement("a");a.href="resume.pdf";a.download="김윤하_이력서.pdf";document.body.appendChild(a);a.click();a.remove();
+});
+</script>
+
+</body>
+</html>
